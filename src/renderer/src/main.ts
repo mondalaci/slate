@@ -127,20 +127,39 @@ function keyName(code: string): string | null {
   return NAMED[code] ?? null
 }
 
-/** The accelerator a keypress describes, or null for something not usable. */
-function acceleratorFrom(event: KeyboardEvent): string | null {
+/** Keys that are modifiers themselves, not a combination to be had. */
+const MODIFIER_CODES =
+  /^(Control|Shift|Alt|Meta|OS|Super|Hyper|Fn)(Left|Right)?$|^(AltGraph|CapsLock|NumLock|ScrollLock|FnLock|Symbol|SymbolLock)$/
+
+type CaptureOutcome =
+  | { kind: 'accept'; accelerator: string }
+  /** A modifier going down, or a bare key: keep waiting. */
+  | { kind: 'ignore' }
+  /** A key the layout cannot name, so no accelerator can be built from it. */
+  | { kind: 'unnamed' }
+
+/**
+ * What a keypress means for the shortcut being captured. A key the layout has
+ * no symbol for cannot be turned into an accelerator at all, and saying so is
+ * the difference between "nothing happens" and a reason.
+ */
+function interpret(event: KeyboardEvent): CaptureOutcome {
+  if (MODIFIER_CODES.test(event.code)) return { kind: 'ignore' }
+
+  const key = keyName(event.code)
+  if (key === null) return { kind: 'unnamed' }
+
+  // Shift alone would shadow typing and capital letters; a real modifier is
+  // what makes a global shortcut out of this.
+  if (!event.ctrlKey && !event.metaKey && !event.altKey) return { kind: 'ignore' }
+
   const modifiers: string[] = []
   if (event.metaKey) modifiers.push(isMac ? 'Command' : 'Super')
   if (event.ctrlKey) modifiers.push(isMac ? 'Control' : 'CommandOrControl')
   if (event.altKey) modifiers.push('Alt')
   if (event.shiftKey) modifiers.push('Shift')
 
-  // Shift alone would shadow typing and capital letters; a real modifier is
-  // what makes a global shortcut out of this.
-  if (!event.ctrlKey && !event.metaKey && !event.altKey) return null
-
-  const key = keyName(event.code)
-  return key === null ? null : [...modifiers, key].join('+')
+  return { kind: 'accept', accelerator: [...modifiers, key].join('+') }
 }
 
 /** `CommandOrControl+Alt+Space` -> `Ctrl + Alt + Space`. */
@@ -185,7 +204,8 @@ function beginCapture(): void {
   capturing = true
   shortcutButton.classList.add('capturing')
   shortcutButton.textContent = 'Press a combination…'
-  hint.textContent = 'Esc cancels. Hold Ctrl, Alt or Super and press a key.'
+  hint.textContent =
+    'Esc cancels. Press a key with Ctrl or Alt — a combination the desktop claims (Super+…) never reaches the app.'
   statusLine.textContent = ''
 }
 
@@ -195,6 +215,17 @@ function endCapture(): void {
   renderShortcut()
   hint.textContent = 'Click the shortcut, then press the new combination.'
 }
+
+/**
+ * A combination the desktop owns never arrives: the desktop takes the keyboard
+ * first, and what the user sees is a window that stopped listening. Ending the
+ * capture when the window loses focus turns that silence into an answer.
+ */
+window.addEventListener('blur', () => {
+  if (!capturing) return
+  endCapture()
+  showStatus('Capture cancelled — focus left the window.', false)
+})
 
 async function applyShortcut(accelerator: string): Promise<void> {
   const result = await window.slate.settings.setShortcut(accelerator)
@@ -210,7 +241,8 @@ async function applyShortcut(accelerator: string): Promise<void> {
 function openSettings(): void {
   panel.hidden = false
   note.blur()
-  if (!capturing) renderShortcut()
+  if (capturing) endCapture()
+  renderShortcut()
   shortcutButton.focus()
 }
 
@@ -268,8 +300,10 @@ document.addEventListener(
         return
       }
       if (event.repeat) return
-      const accelerator = acceleratorFrom(event)
-      if (accelerator !== null) void applyShortcut(accelerator)
+      const outcome = interpret(event)
+      if (outcome.kind === 'accept') void applyShortcut(outcome.accelerator)
+      else if (outcome.kind === 'unnamed')
+        showStatus('That key has no symbol in this keyboard layout — try another.', true)
       return
     }
 
