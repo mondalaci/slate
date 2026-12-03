@@ -1,0 +1,34 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ShortcutResult, ShortcutState, SlateApi } from '@shared/api'
+
+function on(channel: string, handler: () => void): () => void {
+  const listener = (): void => handler()
+  ipcRenderer.on(channel, listener)
+  return () => {
+    ipcRenderer.off(channel, listener)
+  }
+}
+
+const api: SlateApi = {
+  note: {
+    load: (): Promise<string> => ipcRenderer.invoke('note:load'),
+    save: (content: string): void => {
+      ipcRenderer.send('note:save', content)
+    }
+  },
+  settings: {
+    get: (): Promise<ShortcutState> => ipcRenderer.invoke('settings:get'),
+    setShortcut: (accelerator: string): Promise<ShortcutResult> =>
+      ipcRenderer.invoke('settings:set-shortcut', accelerator),
+    onOpen: (handler) => on('settings:open', handler)
+  },
+  window: {
+    hide: (): void => {
+      ipcRenderer.send('window:hide')
+    },
+    onShown: (handler) => on('window:shown', handler),
+    onFlush: (handler) => on('note:flush', handler)
+  }
+}
+
+contextBridge.exposeInMainWorld('slate', api)

@@ -1,0 +1,281 @@
+/** Slate's renderer: one textarea, one settings card, and the note autosaved. */
+
+const isMac = navigator.userAgent.includes('Mac')
+
+const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
+
+// How long typing must pause before the note is written out. Short enough that
+// nothing is ever really at risk, long enough that a sentence is one write.
+const SAVE_DEBOUNCE_MS = 250
+
+function element<T extends HTMLElement>(selector: string): T {
+  const found = document.querySelector<T>(selector)
+  if (found === null) throw new Error(`Slate: missing element ${selector}`)
+  return found
+}
+
+const note = element<HTMLTextAreaElement>('#note')
+const gear = element<HTMLButtonElement>('#settings-button')
+const panel = element<HTMLElement>('#settings')
+const shortcutButton = element<HTMLButtonElement>('#shortcut')
+const hint = element<HTMLParagraphElement>('#hint')
+const statusLine = element<HTMLParagraphElement>('#status')
+const resetButton = element<HTMLButtonElement>('#reset')
+const doneButton = element<HTMLButtonElement>('#done')
+
+let currentShortcut = DEFAULT_SHORTCUT
+let capturing = false
+let saving: number | undefined
+let statusTimer: number | undefined
+
+/* ------------------------------------------------------------------- note */
+
+function writeNote(): void {
+  if (saving !== undefined) {
+    window.clearTimeout(saving)
+    saving = undefined
+  }
+  window.slate.note.save(note.value)
+}
+
+function scheduleWrite(): void {
+  if (saving !== undefined) window.clearTimeout(saving)
+  saving = window.setTimeout(writeNote, SAVE_DEBOUNCE_MS)
+}
+
+/* -------------------------------------------------------------- accelerator */
+
+const PUNCTUATION: Record<string, string> = {
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/'
+}
+
+const NAMED: Record<string, string> = {
+  Space: 'Space',
+  Tab: 'Tab',
+  Enter: 'Enter',
+  Backspace: 'Backspace',
+  Delete: 'Delete',
+  Insert: 'Insert',
+  Home: 'Home',
+  End: 'End',
+  PageUp: 'PageUp',
+  PageDown: 'PageDown',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right'
+}
+
+/**
+ * The key of a combination, named the way an Electron accelerator expects it.
+ * Physical codes are used rather than the produced character, so the same
+ * combination reads the same on any layout.
+ */
+function keyName(code: string): string | null {
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3)
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5)
+  if (/^Numpad[0-9]$/.test(code)) return `num${code.slice(6)}`
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return code
+  const punctuation = PUNCTUATION[code]
+  if (punctuation !== undefined) return punctuation
+  return NAMED[code] ?? null
+}
+
+/** The accelerator a keypress describes, or null for something not usable. */
+function acceleratorFrom(event: KeyboardEvent): string | null {
+  const modifiers: string[] = []
+  if (event.metaKey) modifiers.push(isMac ? 'Command' : 'Super')
+  if (event.ctrlKey) modifiers.push(isMac ? 'Control' : 'CommandOrControl')
+  if (event.altKey) modifiers.push('Alt')
+  if (event.shiftKey) modifiers.push('Shift')
+
+  // Shift alone would shadow typing and capital letters; a real modifier is
+  // what makes a global shortcut out of this.
+  if (!event.ctrlKey && !event.metaKey && !event.altKey) return null
+
+  const key = keyName(event.code)
+  return key === null ? null : [...modifiers, key].join('+')
+}
+
+/** `CommandOrControl+Shift+Space` -> `Ctrl + Shift + Space`. */
+function format(accelerator: string): string {
+  const name = (token: string): string => {
+    switch (token) {
+      case 'CommandOrControl':
+        return isMac ? 'Cmd' : 'Ctrl'
+      case 'Command':
+        return 'Cmd'
+      case 'Control':
+        return 'Ctrl'
+      case 'Alt':
+        return isMac ? 'Option' : 'Alt'
+      default:
+        return token
+    }
+  }
+  return accelerator
+    .split('+')
+    .map((token) => name(token.trim()))
+    .join(' + ')
+}
+
+/* --------------------------------------------------------------- settings */
+
+function showStatus(message: string, error: boolean): void {
+  if (statusTimer !== undefined) window.clearTimeout(statusTimer)
+  statusLine.textContent = message
+  statusLine.classList.toggle('error', error)
+  statusTimer = window.setTimeout(() => {
+    statusLine.textContent = ''
+    statusLine.classList.remove('error')
+  }, 6000)
+}
+
+function renderShortcut(): void {
+  shortcutButton.textContent = format(currentShortcut)
+}
+
+function beginCapture(): void {
+  capturing = true
+  shortcutButton.classList.add('capturing')
+  shortcutButton.textContent = 'Press a combination…'
+  hint.textContent = 'Esc cancels. Hold Ctrl, Alt or Super and press a key.'
+  statusLine.textContent = ''
+}
+
+function endCapture(): void {
+  capturing = false
+  shortcutButton.classList.remove('capturing')
+  renderShortcut()
+  hint.textContent = 'Click the shortcut, then press the new combination.'
+}
+
+async function applyShortcut(accelerator: string): Promise<void> {
+  const result = await window.slate.settings.setShortcut(accelerator)
+  if (result.ok) {
+    currentShortcut = accelerator
+    endCapture()
+    showStatus('Shortcut saved.', false)
+  } else {
+    showStatus(result.error ?? 'That shortcut could not be set.', true)
+  }
+}
+
+function openSettings(): void {
+  panel.hidden = false
+  note.blur()
+  if (!capturing) renderShortcut()
+  shortcutButton.focus()
+}
+
+function closeSettings(): void {
+  if (capturing) endCapture()
+  panel.hidden = true
+  note.focus()
+}
+
+/* ---------------------------------------------------------------- wiring */
+
+note.addEventListener('input', scheduleWrite)
+note.addEventListener('blur', writeNote)
+
+// A hidden renderer is one that may not be shown again before the process
+// ends, so the note is written out at the moment it disappears.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') writeNote()
+})
+
+window.addEventListener('beforeunload', writeNote)
+window.slate.window.onFlush(writeNote)
+
+window.slate.window.onShown(() => {
+  if (panel.hidden) note.focus()
+})
+
+window.slate.settings.onOpen(openSettings)
+
+gear.addEventListener('click', openSettings)
+doneButton.addEventListener('click', closeSettings)
+
+panel.addEventListener('mousedown', (event) => {
+  if (event.target === panel) closeSettings()
+})
+
+shortcutButton.addEventListener('click', () => {
+  if (capturing) endCapture()
+  else beginCapture()
+})
+
+resetButton.addEventListener('click', () => {
+  void applyShortcut(DEFAULT_SHORTCUT)
+})
+
+document.addEventListener(
+  'keydown',
+  (event) => {
+    if (capturing) {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        endCapture()
+        return
+      }
+      if (event.repeat) return
+      const accelerator = acceleratorFrom(event)
+      if (accelerator !== null) void applyShortcut(accelerator)
+      return
+    }
+
+    if (!panel.hidden) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeSettings()
+      }
+      return
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key === ',') {
+      event.preventDefault()
+      openSettings()
+      return
+    }
+
+    // The note is a pop-up: the same key that summons it can dismiss it.
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      window.slate.window.hide()
+    }
+  },
+  true
+)
+
+/* ------------------------------------------------------------------ start */
+
+async function start(): Promise<void> {
+  const [content, shortcut] = await Promise.all([
+    window.slate.note.load(),
+    window.slate.settings.get()
+  ])
+
+  note.value = content
+  note.setSelectionRange(content.length, content.length)
+  note.focus()
+
+  currentShortcut = shortcut.accelerator
+  renderShortcut()
+  if (!shortcut.registered) {
+    showStatus(`${format(shortcut.accelerator)} is not active — another app may own it.`, true)
+  }
+}
+
+void start()

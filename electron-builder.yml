@@ -1,0 +1,19 @@
+appId: com.monda.slate
+productName: Slate
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: .
+linux:
+  icon: build/icon.png
+  target:
+    - AppImage
+    - deb
+  category: Utility
+  synopsis: Plaintext note taker on a global shortcut
+  description: A plaintext note taker that lives in the background and pops up on a global shortcut.
