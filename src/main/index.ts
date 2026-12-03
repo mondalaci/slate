@@ -70,9 +70,18 @@ function createWindow(): BrowserWindow {
     show: false,
     title: 'Slate',
     // Chromeless: the renderer draws the title bar, and the whole strip above
-    // the note is a drag region.
+    // the note is a drag region. The surface is translucent, so the renderer's
+    // tinted background lets the desktop through — and whatever blur the
+    // compositor puts behind the window (KWin, picom, Blur Cinnamon) is what
+    // makes that glass rather than a window you can read through.
     frame: false,
-    backgroundColor: '#1a1d23',
+    transparent: true,
+    backgroundColor: '#00000000',
+    // On a compositor that draws one, the shadow follows the shape the window
+    // actually paints — Muffin rounds it with the CSS corners. A native
+    // rectangular shadow (Windows, macOS) would outline the whole window
+    // instead, so it is off there.
+    hasShadow: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -84,6 +93,14 @@ function createWindow(): BrowserWindow {
   })
 
   trackWindowBounds(created)
+
+  // The renderer rounds the painted surface with CSS, and a maximized window
+  // fills the work area — so it is told to square its corners then.
+  const reportMaximized = (maximized: boolean): void => {
+    if (!created.isDestroyed()) created.webContents.send('window:maximized', maximized)
+  }
+  created.on('maximize', () => reportMaximized(true))
+  created.on('unmaximize', () => reportMaximized(false))
 
   created.once('ready-to-show', () => created.show())
 
@@ -287,6 +304,10 @@ function registerIpc(): void {
   })
 
   ipcMain.on('window:hide', () => hideWindow())
+
+  ipcMain.handle('window:get-state', () => ({
+    maximized: window !== null && !window.isDestroyed() && window.isMaximized()
+  }))
 
   ipcMain.on('frame:drag-start', () => {
     if (window !== null) beginMove(window)

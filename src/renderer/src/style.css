@@ -12,8 +12,19 @@
 
 :root {
   color-scheme: dark;
-  --bg: #1a1d23;
-  --panel: #22262e;
+  /*
+   * The window is translucent, so these are tints laid over the desktop rather
+   * than colours of their own; the alpha is how much of the note's own surface
+   * there is to read against. The blur behind it comes from the compositor.
+   */
+  --bg: rgb(26 29 35 / 88%);
+  --panel: rgb(34 38 46 / 96%);
+  /*
+   * The painted surface is rounded and the rest of the window is transparent,
+   * so the corners show the desktop — or the compositor's blur of it. A
+   * maximized window fills the work area and squares them again.
+   */
+  --radius: 12px;
   --text: #dde2ea;
   --muted: #858e9e;
   --faint: #4c5464;
@@ -22,6 +33,10 @@
   --danger: #e06c75;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+:root.maximized {
+  --radius: 0px;
 }
 
 * {
@@ -35,11 +50,25 @@ body {
 }
 
 body {
+  overflow: hidden;
+  color: var(--text);
+}
+
+/*
+ * The window's surface: the tint, the rounded shape, the hairline edge the
+ * frameless window would otherwise not have, and the clipping that keeps the
+ * title bar inside the rounded corners. It cannot be the body: a body's
+ * background and overflow are handed to the viewport, which paints the whole
+ * square window and never clips to a radius.
+ */
+#surface {
   display: flex;
   flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
+  height: 100%;
   overflow: hidden;
+  background: var(--bg);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 7%);
 }
 
 /*
@@ -54,8 +83,8 @@ body {
   justify-content: space-between;
   height: 34px;
   padding: 0 5px 0 14px;
-  background: #16191f;
-  border-bottom: 1px solid #23272f;
+  background: rgb(22 25 31 / 82%);
+  border-bottom: 1px solid rgb(35 39 47 / 70%);
   user-select: none;
   cursor: default;
 }
@@ -142,6 +171,8 @@ body {
   place-items: center;
   padding: 20px;
   overflow: auto;
+  /* Fixed, so the rounded body does not clip it: it rounds itself. */
+  border-radius: var(--radius);
   background: rgb(12 14 18 / 68%);
   backdrop-filter: blur(2px);
 }
@@ -178,7 +209,7 @@ body {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #1b1f26;
+  background: rgb(27 31 38 / 92%);
   color: var(--text);
   font-family: var(--mono);
   font-size: 13px;

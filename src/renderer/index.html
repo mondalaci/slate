@@ -10,48 +10,53 @@
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
-    <header id="titlebar">
-      <span class="brand">Slate</span>
-      <div class="window-actions">
-        <button id="settings-button" type="button" title="Settings (Ctrl+,)" aria-label="Settings">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
-            <path d="M2.5 5h5.2M11.6 5h1.9M2.5 11h1.9M8.3 11h5.2" />
-            <circle cx="9.4" cy="5" r="1.6" />
-            <circle cx="6.1" cy="11" r="1.6" />
-          </svg>
-        </button>
-        <button id="hide-button" type="button" title="Hide (Esc)" aria-label="Hide">
-          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <textarea
-      id="note"
-      placeholder="Start writing…"
-      spellcheck="false"
-      autocapitalize="off"
-      autocomplete="off"
-      wrap="soft"
-    ></textarea>
-
-    <section id="settings" hidden aria-label="Settings">
-      <div class="card">
-        <h1>Settings</h1>
-
-        <p class="label">Show / hide shortcut</p>
-        <button id="shortcut" class="keycap" type="button">…</button>
-        <p id="hint" class="hint">Click the shortcut, then press the new combination.</p>
-        <p id="status" class="status" role="status"></p>
-
-        <div class="actions">
-          <button id="reset" type="button" class="ghost">Reset</button>
-          <button id="done" type="button" class="primary">Done</button>
+    <!-- The one translucent, rounded surface: it owns the tint, the shape and
+         the clipping of the title bar and note. It cannot be the body, whose
+         background and overflow are handed to the viewport. -->
+    <div id="surface">
+      <header id="titlebar">
+        <span class="brand">Slate</span>
+        <div class="window-actions">
+          <button id="settings-button" type="button" title="Settings (Ctrl+,)" aria-label="Settings">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true">
+              <path d="M2.5 5h5.2M11.6 5h1.9M2.5 11h1.9M8.3 11h5.2" />
+              <circle cx="9.4" cy="5" r="1.6" />
+              <circle cx="6.1" cy="11" r="1.6" />
+            </svg>
+          </button>
+          <button id="hide-button" type="button" title="Hide (Esc)" aria-label="Hide">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
         </div>
-      </div>
-    </section>
+      </header>
+
+      <textarea
+        id="note"
+        placeholder="Start writing…"
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+        wrap="soft"
+      ></textarea>
+
+      <section id="settings" hidden aria-label="Settings">
+        <div class="card">
+          <h1>Settings</h1>
+
+          <p class="label">Show / hide shortcut</p>
+          <button id="shortcut" class="keycap" type="button">…</button>
+          <p id="hint" class="hint">Click the shortcut, then press the new combination.</p>
+          <p id="status" class="status" role="status"></p>
+
+          <div class="actions">
+            <button id="reset" type="button" class="ghost">Reset</button>
+            <button id="done" type="button" class="primary">Done</button>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <script type="module" src="./src/main.ts"></script>
   </body>
