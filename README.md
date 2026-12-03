@@ -52,6 +52,22 @@ an installed Slate.
 | `settings.json` | `{ "toggleShortcut": "CommandOrControl+Alt+Space" }` |
 | `window-state.json` | `{ "x", "y", "width", "height" }` |
 
+## Run it in the background (PM2)
+
+```bash
+npm run build
+pm2 start ecosystem.config.cjs   # the built app, kept alive by PM2
+pm2 logs slate                   # its stdout and stderr
+pm2 stop slate                   # stop it
+pm2 restart slate --update-env   # after a rebuild
+```
+
+PM2 runs the built app, not the dev server, so `npm run build` first. An
+explicit Quit (tray menu or `Ctrl+Q`) exits 0 and stays quit; a crash is
+restarted. Because this is not a packaged build it uses the `-dev` profile, so
+it shares the note with `npm run dev`. `pm2 save` records it for the next
+`pm2 resurrect`.
+
 ## Develop
 
 ```bash
