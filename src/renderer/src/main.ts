@@ -2,7 +2,7 @@
 
 const isMac = navigator.userAgent.includes('Mac')
 
-const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
+const DEFAULT_SHORTCUT = 'CommandOrControl+Alt+Space'
 
 // How long typing must pause before the note is written out. Short enough that
 // nothing is ever really at risk, long enough that a sentence is one write.
@@ -107,7 +107,7 @@ function acceleratorFrom(event: KeyboardEvent): string | null {
   return key === null ? null : [...modifiers, key].join('+')
 }
 
-/** `CommandOrControl+Shift+Space` -> `Ctrl + Shift + Space`. */
+/** `CommandOrControl+Alt+Space` -> `Ctrl + Alt + Space`. */
 function format(accelerator: string): string {
   const name = (token: string): string => {
     switch (token) {

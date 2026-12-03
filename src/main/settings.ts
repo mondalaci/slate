@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app } from 'electron'
 
-export const DEFAULT_SHORTCUT = 'CommandOrControl+Shift+Space'
+export const DEFAULT_SHORTCUT = 'CommandOrControl+Alt+Space'
 
 export interface Settings {
   toggleShortcut: string

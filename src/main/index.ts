@@ -25,7 +25,7 @@ let settings: Settings = { toggleShortcut: DEFAULT_SHORTCUT }
 let activeShortcut: string | null = null
 
 /**
- * Accelerators are stored in Electron notation (`CommandOrControl+Shift+Space`)
+ * Accelerators are stored in Electron notation (`CommandOrControl+Alt+Space`)
  * but shown to a person, who reads them as key caps.
  */
 function describe(accelerator: string): string {

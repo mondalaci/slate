@@ -18,7 +18,7 @@ one textarea, one file.
 
 | | |
 | --- | --- |
-| Toggle shortcut | `Ctrl+Shift+Space` (`Cmd+Shift+Space` on macOS) |
+| Toggle shortcut | `Ctrl+Alt+Space` (`Cmd+Alt+Space` on macOS) |
 | Settings | gear in the top-right corner, `Ctrl+,`, or the tray menu |
 | Hide the window | `Esc`, the shortcut, or the window's close button |
 | Quit | **Quit Slate** in the tray menu, or `Ctrl+Q` |
@@ -26,6 +26,9 @@ one textarea, one file.
 The shortcut is captured by clicking it in Settings and pressing the new
 combination; a modifier (`Ctrl`, `Alt`, `Super`) is required, and a combination
 another application already owns is refused with the old one left in place.
+`Ctrl+Alt+Space` rather than the tempting `Ctrl+Shift+Space`, because input
+method daemons (IBus and friends) commonly hold the latter — on such a machine
+the default would silently never register.
 
 When the window is focused the shortcut hides it. When it is visible but another
 application has the focus, the shortcut raises it instead — so the key is never
@@ -41,7 +44,7 @@ an installed Slate.
 | File | Contents |
 | --- | --- |
 | `note.txt` | the note, written atomically after a pause in typing |
-| `settings.json` | `{ "toggleShortcut": "CommandOrControl+Shift+Space" }` |
+| `settings.json` | `{ "toggleShortcut": "CommandOrControl+Alt+Space" }` |
 | `window-state.json` | `{ "x", "y", "width", "height" }` |
 
 ## Develop

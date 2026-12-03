@@ -1,7 +1,7 @@
 /** What the renderer may ask of the main process, and what it is told back. */
 
 export interface ShortcutState {
-  /** The accelerator as stored (Electron notation, e.g. `CommandOrControl+Shift+Space`). */
+  /** The accelerator as stored (Electron notation, e.g. `CommandOrControl+Alt+Space`). */
   accelerator: string
   /** False when the accelerator could not be registered, e.g. another app owns it. */
   registered: boolean
