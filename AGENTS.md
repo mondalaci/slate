@@ -31,11 +31,16 @@ src/main/index.ts        window lifecycle, tray, global shortcut, single instanc
                          window:shown, note:flush
 src/main/windowState.ts  remembered position and size, debounced; off-screen
                          geometry is dropped, never restored onto a missing display
+src/main/windowFrame.ts  frameless move and resize gestures: the renderer says
+                         where a gesture started, this follows the cursor
 src/main/settings.ts     settings.json (the toggle accelerator) with defaults
 src/main/note.ts         note.txt, written through a temp file and a rename
 src/preload/index.ts     the contextBridge surface, `window.slate`
 src/shared/api.ts        the one description of that surface, used by both sides
-src/renderer/            index.html, style.css, main.ts (textarea, settings card)
+src/renderer/            index.html, style.css, main.ts (title bar, textarea,
+                         settings card, the resize borders)
+src/renderer/src/assets/ JetBrainsMono-Regular.woff2, bundled (OFL, see
+                         resources/fonts/JetBrainsMono-OFL.txt)
 ```
 
 ## Contracts worth not breaking

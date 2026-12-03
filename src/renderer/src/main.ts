@@ -14,8 +14,10 @@ function element<T extends HTMLElement>(selector: string): T {
   return found
 }
 
+const titlebar = element<HTMLElement>('#titlebar')
 const note = element<HTMLTextAreaElement>('#note')
 const gear = element<HTMLButtonElement>('#settings-button')
+const hideButton = element<HTMLButtonElement>('#hide-button')
 const panel = element<HTMLElement>('#settings')
 const shortcutButton = element<HTMLButtonElement>('#shortcut')
 const hint = element<HTMLParagraphElement>('#hint')
@@ -27,6 +29,40 @@ let currentShortcut = DEFAULT_SHORTCUT
 let capturing = false
 let saving: number | undefined
 let statusTimer: number | undefined
+
+/* ----------------------------------------------------------- window frame */
+
+const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const
+
+/**
+ * The window is frameless, so it has no drag strip and no resize borders of
+ * its own: the strips are the `.resize` elements, and the title bar is the
+ * handle. The main process follows the cursor once a gesture starts.
+ */
+for (const edge of RESIZE_EDGES) {
+  const handle = document.createElement('div')
+  handle.className = `resize resize-${edge}`
+  handle.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return
+    window.slate.window.startResize(edge)
+  })
+  document.body.append(handle)
+}
+
+titlebar.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return
+  if (event.target instanceof Element && event.target.closest('button') !== null) return
+  window.slate.window.startDrag()
+})
+
+titlebar.addEventListener('dblclick', (event) => {
+  if (event.target instanceof Element && event.target.closest('button') !== null) return
+  window.slate.window.toggleMaximize()
+})
+
+// A release anywhere ends the gesture, even outside the window.
+document.addEventListener('pointerup', () => window.slate.window.endGesture())
+document.addEventListener('pointercancel', () => window.slate.window.endGesture())
 
 /* ------------------------------------------------------------------- note */
 
@@ -205,6 +241,7 @@ window.slate.window.onShown(() => {
 window.slate.settings.onOpen(openSettings)
 
 gear.addEventListener('click', openSettings)
+hideButton.addEventListener('click', () => window.slate.window.hide())
 doneButton.addEventListener('click', closeSettings)
 
 panel.addEventListener('mousedown', (event) => {

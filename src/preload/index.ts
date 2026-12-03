@@ -26,6 +26,18 @@ const api: SlateApi = {
     hide: (): void => {
       ipcRenderer.send('window:hide')
     },
+    startDrag: (): void => {
+      ipcRenderer.send('frame:drag-start')
+    },
+    startResize: (edge): void => {
+      ipcRenderer.send('frame:resize-start', edge)
+    },
+    endGesture: (): void => {
+      ipcRenderer.send('frame:gesture-end')
+    },
+    toggleMaximize: (): void => {
+      ipcRenderer.send('frame:toggle-maximize')
+    },
     onShown: (handler) => on('window:shown', handler),
     onFlush: (handler) => on('note:flush', handler)
   }

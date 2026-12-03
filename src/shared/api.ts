@@ -13,6 +13,9 @@ export interface ShortcutResult {
   error?: string
 }
 
+/** Which border of the window a resize gesture took hold of. */
+export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
 export interface SlateApi {
   note: {
     /** The whole note, as it was last written to disk. */
@@ -29,6 +32,12 @@ export interface SlateApi {
   }
   window: {
     hide: () => void
+    /** A drag on the title strip: the main process follows the cursor. */
+    startDrag: () => void
+    startResize: (edge: ResizeEdge) => void
+    /** Pointer released, or the gesture was cancelled. */
+    endGesture: () => void
+    toggleMaximize: () => void
     /** The window was raised (its global shortcut, or a second launch). */
     onShown: (handler: () => void) => () => void
     /** The window is about to hide: write the note out now, not on the next debounce. */

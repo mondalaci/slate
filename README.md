@@ -7,8 +7,10 @@ gone. Nothing is a document, nothing is a tab, nothing needs saving: one window,
 one textarea, one file.
 
 - **Plaintext only.** No formatting, no titles, no database — the note is a text
-  file you can `cat`.
+  file you can `cat`, written in JetBrains Mono.
 - **Always running.** Closing the window hides it; Slate keeps living in the tray.
+- **Chromeless.** No title bar but the one it draws: the bar at the top is the
+  handle, the edges are the borders.
 - **One shortcut.** Configurable, global, and it toggles: hidden → shown,
   focused → hidden, behind something → raised.
 - **Remembers where it was.** Position, size and the note itself survive a restart.
@@ -19,8 +21,11 @@ one textarea, one file.
 | | |
 | --- | --- |
 | Toggle shortcut | `Ctrl+Alt+Space` (`Cmd+Alt+Space` on macOS) |
-| Settings | gear in the top-right corner, `Ctrl+,`, or the tray menu |
-| Hide the window | `Esc`, the shortcut, or the window's close button |
+| Settings | sliders icon at the top right, `Ctrl+,`, or the tray menu |
+| Hide the window | `Esc`, the shortcut, or the `×` in the title bar |
+| Move the window | drag the title bar |
+| Resize the window | drag any edge or corner (5 px borders, 12 px corners) |
+| Maximize / restore | double-click the title bar |
 | Quit | **Quit Slate** in the tray menu, or `Ctrl+Q` |
 
 The shortcut is captured by clicking it in Settings and pressing the new
@@ -59,6 +64,13 @@ npm run dist:linux # electron-builder AppImage + deb
 ```
 
 Requires Node 22 or newer.
+
+## Font
+
+The note is set in [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open
+Font License 1.1), bundled so the app looks the same on a machine that has never
+seen the font. The licence travels with it in
+[`resources/fonts/JetBrainsMono-OFL.txt`](resources/fonts/JetBrainsMono-OFL.txt).
 
 ## License
 

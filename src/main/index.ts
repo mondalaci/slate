@@ -12,6 +12,14 @@ import {
 import { loadNote, saveNote } from './note'
 import { DEFAULT_SHORTCUT, readSettings, writeSettings, type Settings } from './settings'
 import { restoreBounds, trackWindowBounds } from './windowState'
+import {
+  beginMove,
+  beginResize,
+  RESIZE_EDGES,
+  stop as stopGesture,
+  toggleMaximize,
+  type ResizeEdge
+} from './windowFrame'
 
 // A dev run keeps its own profile, so it can sit next to an installed Slate
 // without fighting it over the single-instance lock or the note file.
@@ -61,6 +69,9 @@ function createWindow(): BrowserWindow {
     minHeight: 200,
     show: false,
     title: 'Slate',
+    // Chromeless: the renderer draws the title bar, and the whole strip above
+    // the note is a drag region.
+    frame: false,
     backgroundColor: '#1a1d23',
     autoHideMenuBar: true,
     webPreferences: {
@@ -86,6 +97,7 @@ function createWindow(): BrowserWindow {
 
   created.on('hide', () => {
     created.webContents.send('note:flush')
+    stopGesture()
     refreshTray()
   })
 
@@ -275,6 +287,19 @@ function registerIpc(): void {
   })
 
   ipcMain.on('window:hide', () => hideWindow())
+
+  ipcMain.on('frame:drag-start', () => {
+    if (window !== null) beginMove(window)
+  })
+  ipcMain.on('frame:resize-start', (_event, edge: unknown) => {
+    if (window === null) return
+    if (typeof edge !== 'string' || !RESIZE_EDGES.includes(edge as ResizeEdge)) return
+    beginResize(window, edge as ResizeEdge)
+  })
+  ipcMain.on('frame:gesture-end', () => stopGesture())
+  ipcMain.on('frame:toggle-maximize', () => {
+    if (window !== null) toggleMaximize(window)
+  })
 }
 
 /* ---------------------------------------------------------------- startup */
