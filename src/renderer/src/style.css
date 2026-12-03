@@ -144,7 +144,7 @@ body {
   background: transparent;
   color: inherit;
   font-family: var(--mono);
-  font-size: 14.5px;
+  font-size: 13px;
   line-height: 1.65;
   tab-size: 2;
   caret-color: var(--accent);
