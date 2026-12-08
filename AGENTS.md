@@ -57,17 +57,17 @@ src/renderer/src/assets/ JetBrainsMono-Regular.woff2, bundled (OFL, see
   hides or the app quits) and on `beforeunload`.
 - **The window geometry is only written when settled** (400 ms debounce), and the
   maximized/minimized rectangle is never recorded as the normal one.
-- **The surface is translucent and rounded; the blur behind it is not ours.**
-  The window is `transparent: true` with a fully transparent `backgroundColor`,
-  and the tint, the `--radius` rounding, the hairline edge and the clipping of
-  the title bar all live on `#surface`. They cannot live on `body`: a body's
+- **The surface is opaque, square and bordered, and Slate uses no blur.** The
+  window itself is opaque (`transparent: false`, `backgroundColor` the same
+  `--bg` so no blank frame flashes before the renderer paints), and the opaque
+  colour, the one-pixel gray frame (`--edge`) and the clipping of the title bar
+  and note all live on `#surface`. They cannot live on `body`: a body's
   background and `overflow` are handed to the viewport, so it paints the whole
-  square window and never clips its children to a radius. Blurring what is
-  *behind* the window is the compositor's job (KWin, picom, Hyprland, or the
-  Blur Cinnamon extension on Muffin) — an opaque `backgroundColor` or an opaque
-  `--bg` puts a solid window back and silently kills that effect. A maximized
-  window fills the work area, so it squares its corners (the `window:maximized`
-  push).
+  square window and never clips its children to a border. The frame is a real
+  border rather than an inset shadow, because a shadow is painted below the
+  children and the full-width title bar covered its top edge. The settings
+  overlay is inset by that pixel so the frame stays visible over it, and it has
+  no `backdrop-filter`.
 - **The renderer is sandboxed** with `contextIsolation`; it reaches the main
   process only through the `window.slate` bridge, so keep the preload built as
   CommonJS.
