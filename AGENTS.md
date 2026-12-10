@@ -57,17 +57,23 @@ src/renderer/src/assets/ JetBrainsMono-Regular.woff2, bundled (OFL, see
   hides or the app quits) and on `beforeunload`.
 - **The window geometry is only written when settled** (400 ms debounce), and the
   maximized/minimized rectangle is never recorded as the normal one.
-- **The surface is opaque, square and bordered, and Slate uses no blur.** The
-  window itself is opaque (`transparent: false`, `backgroundColor` the same
-  `--bg` so no blank frame flashes before the renderer paints), and the opaque
-  colour, the one-pixel gray frame (`--edge`) and the clipping of the title bar
-  and note all live on `#surface`. They cannot live on `body`: a body's
-  background and `overflow` are handed to the viewport, so it paints the whole
-  square window and never clips its children to a border. The frame is a real
-  border rather than an inset shadow, because a shadow is painted below the
-  children and the full-width title bar covered its top edge. The settings
-  overlay is inset by that pixel so the frame stays visible over it, and it has
-  no `backdrop-filter`.
+- **The surface is opaque, rounded and bordered, and Slate uses no blur.** The
+  window itself is transparent (`transparent: true`, `backgroundColor`
+  `#00000000`, the way vocab's overlay is), so the renderer owns the whole shape
+  and the desktop shows through the corners. The opaque colour, the one-pixel
+  gray frame (`--edge`), the radius (`--radius`, squared by the `maximized`
+  class) and the clipping of the title bar and note all live on `#surface`. They
+  cannot live on `body`: a body's background and `overflow` are handed to the
+  viewport, so it paints the whole window and never clips its children to a
+  radius. The frame is a real border rather than an inset shadow, because a
+  shadow is painted below the children and the full-width title bar covered its
+  top edge. The settings overlay is inset by that pixel and rounds itself to the
+  frame's inner radius (fixed positioning escapes the surface's clipping) so the
+  frame stays visible over it, and it has no `backdrop-filter`.
+- **The window asks for `roundedCorners: false` and `hasShadow: false`.** The
+  window must not add a shape of its own: a desktop that decorates frameless
+  windows (Muffin under Cinnamon does) rounds and clips them at its own radius,
+  which cuts the CSS corners and the frame. Keep both off.
 - **The renderer is sandboxed** with `contextIsolation`; it reaches the main
   process only through the `window.slate` bridge, so keep the preload built as
   CommonJS.

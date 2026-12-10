@@ -16,6 +16,11 @@ export interface ShortcutResult {
 /** Which border of the window a resize gesture took hold of. */
 export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
+export interface WindowState {
+  /** A maximized window fills the work area, so its corners are square. */
+  maximized: boolean
+}
+
 export interface SlateApi {
   note: {
     /** The whole note, as it was last written to disk. */
@@ -38,6 +43,10 @@ export interface SlateApi {
     /** Pointer released, or the gesture was cancelled. */
     endGesture: () => void
     toggleMaximize: () => void
+    /** The window's current state, for a renderer that has just started. */
+    getState: () => Promise<WindowState>
+    /** The window was maximized or unmaximized. */
+    onMaximized: (handler: (maximized: boolean) => void) => () => void
     /** The window was raised (its global shortcut, or a second launch). */
     onShown: (handler: () => void) => () => void
     /** The window is about to hide: write the note out now, not on the next debounce. */

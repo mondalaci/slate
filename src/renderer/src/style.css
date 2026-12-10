@@ -13,8 +13,8 @@
 :root {
   color-scheme: dark;
   /*
-   * The window is opaque and square, and it paints its own gray frame, so
-   * there is no rounding or translucency to account for.
+   * The window is transparent and the renderer paints one opaque, rounded,
+   * gray-framed surface; the corners show the desktop, as they do in vocab.
    */
   --bg: #1a1d23;
   --panel: #22262e;
@@ -25,8 +25,13 @@
   --edge: #4a515d;
   --accent: #7aa2f7;
   --danger: #e06c75;
+  --radius: 12px;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+:root.maximized {
+  --radius: 0px;
 }
 
 * {
@@ -45,15 +50,16 @@ body {
 }
 
 /*
- * The window's surface: the opaque colour, the gray frame the frameless window
- * would otherwise not have, and the clipping that keeps the title bar and note
- * inside it. It cannot be the body: a body's background and overflow are handed
- * to the viewport, which paints the whole square window and never clips to a
- * border.
+ * The window's surface: the opaque colour, the rounded shape, the gray frame
+ * the frameless window would otherwise not have, and the clipping that keeps
+ * the title bar and note inside both. It cannot be the body: a body's
+ * background and overflow are handed to the viewport, which paints the whole
+ * window and never clips to a radius.
  *
  * The frame is a real border, not an inset shadow: a shadow is painted below
  * the children, so the full-width title bar hid its top edge. A border is
- * painted outside the content box, where nothing can cover it.
+ * painted outside the content box, where nothing can cover it, and it follows
+ * the radius.
  */
 #surface {
   display: flex;
@@ -62,6 +68,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   border: 1px solid var(--edge);
+  border-radius: var(--radius);
 }
 
 /*
@@ -165,6 +172,9 @@ body {
   place-items: center;
   padding: 20px;
   overflow: auto;
+  /* Fixed, so the surface's clipping does not reach it: it rounds itself, to
+     the frame's inner radius, or it would paint over the corners. */
+  border-radius: calc(var(--radius) - 1px);
   background: rgb(12 14 18 / 72%);
 }
 

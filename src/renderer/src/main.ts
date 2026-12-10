@@ -270,6 +270,12 @@ window.slate.window.onShown(() => {
   if (panel.hidden) note.focus()
 })
 
+// The corners are rounded by CSS, which only makes sense while the window is
+// floating: maximized, it fills the work area and its corners must be square.
+window.slate.window.onMaximized((maximized) => {
+  document.documentElement.classList.toggle('maximized', maximized)
+})
+
 window.slate.settings.onOpen(openSettings)
 
 gear.addEventListener('click', openSettings)
@@ -333,14 +339,17 @@ document.addEventListener(
 /* ------------------------------------------------------------------ start */
 
 async function start(): Promise<void> {
-  const [content, shortcut] = await Promise.all([
+  const [content, shortcut, state] = await Promise.all([
     window.slate.note.load(),
-    window.slate.settings.get()
+    window.slate.settings.get(),
+    window.slate.window.getState()
   ])
 
   note.value = content
   note.setSelectionRange(content.length, content.length)
   note.focus()
+
+  document.documentElement.classList.toggle('maximized', state.maximized)
 
   currentShortcut = shortcut.accelerator
   renderShortcut()

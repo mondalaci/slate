@@ -70,15 +70,21 @@ function createWindow(): BrowserWindow {
     show: false,
     title: 'Slate',
     // Chromeless: the renderer draws the title bar, and the whole strip above
-    // the note is a drag region. The window is opaque and square, and the same
-    // colour the renderer paints its surface with, so nothing can flash through
-    // before the first frame; the gray frame is the renderer's own border.
+    // the note is a drag region. The window itself is transparent, as vocab's
+    // overlay is: the renderer owns the entire shape, so no desktop
+    // client-side decoration can round or clip it at its own radius. The
+    // surface it paints is opaque. The window is only shown once the first
+    // frame is ready, so the desktop never flashes through it.
     frame: false,
-    transparent: false,
-    backgroundColor: '#1a1d23',
-    // The frame is the renderer's own border, so no native shadow is asked for;
-    // on Linux the compositor decides what a frameless window gets anyway.
+    transparent: true,
+    backgroundColor: '#00000000',
+    // The shape is the renderer's, so no native shadow is asked for; on Linux
+    // the compositor decides what a frameless window gets anyway.
     hasShadow: false,
+    // The renderer's radius is the only rounding there may be: a desktop that
+    // decorates frameless windows itself (Muffin) would cut the CSS corners at
+    // a radius of its own.
+    roundedCorners: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -90,6 +96,14 @@ function createWindow(): BrowserWindow {
   })
 
   trackWindowBounds(created)
+
+  // The surface is rounded while the window floats; maximized, it fills the
+  // work area and its corners must be square.
+  const reportMaximized = (maximized: boolean): void => {
+    if (!created.isDestroyed()) created.webContents.send('window:maximized', maximized)
+  }
+  created.on('maximize', () => reportMaximized(true))
+  created.on('unmaximize', () => reportMaximized(false))
 
   created.once('ready-to-show', () => created.show())
 
@@ -293,6 +307,10 @@ function registerIpc(): void {
   })
 
   ipcMain.on('window:hide', () => hideWindow())
+
+  ipcMain.handle('window:get-state', () => ({
+    maximized: window !== null && !window.isDestroyed() && window.isMaximized()
+  }))
 
   ipcMain.on('frame:drag-start', () => {
     if (window !== null) beginMove(window)
