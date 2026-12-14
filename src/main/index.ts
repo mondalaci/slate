@@ -9,6 +9,7 @@ import {
   Tray,
   type MenuItemConstructorOptions
 } from 'electron'
+import { waitForCompositor } from './compositor'
 import { loadNote, saveNote } from './note'
 import { DEFAULT_SHORTCUT, readSettings, writeSettings, type Settings } from './settings'
 import { restoreBounds, trackWindowBounds } from './windowState'
@@ -328,10 +329,20 @@ function registerIpc(): void {
 
 /* ---------------------------------------------------------------- startup */
 
-function bootstrap(): void {
+async function bootstrap(): Promise<void> {
   settings = readSettings()
   Menu.setApplicationMenu(null)
   registerIpc()
+
+  // Slate is resurrected by PM2 at login, before the desktop has a compositor.
+  // Chromium decides a window's X visual when it creates it, and it only hands
+  // out a transparent one to a compositing server's screen — so a window made
+  // that early is opaque and its rounded corners are painted over black. Wait
+  // for the compositor; a normal launch finds it already there.
+  if (!(await waitForCompositor())) {
+    console.warn('Slate: no compositing manager appeared; the window will be opaque.')
+  }
+
   window = createWindow()
 
   try {
@@ -360,5 +371,5 @@ if (!app.requestSingleInstanceLock()) {
     if (window !== null && !window.isDestroyed()) window.webContents.send('note:flush')
   })
   app.on('will-quit', () => globalShortcut.unregisterAll())
-  app.whenReady().then(bootstrap)
+  app.whenReady().then(bootstrap).catch((error: unknown) => console.error('Slate: startup failed:', error))
 }

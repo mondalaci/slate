@@ -33,6 +33,8 @@ src/main/windowState.ts  remembered position and size, debounced; off-screen
                          geometry is dropped, never restored onto a missing display
 src/main/windowFrame.ts  frameless move and resize gestures: the renderer says
                          where a gesture started, this follows the cursor
+src/main/compositor.ts   waits for a compositing manager before the window exists,
+                         so Chromium gives it a transparent visual (X11)
 src/main/settings.ts     settings.json (the toggle accelerator) with defaults
 src/main/note.ts         note.txt, written through a temp file and a rename
 src/preload/index.ts     the contextBridge surface, `window.slate`
@@ -74,6 +76,13 @@ src/renderer/src/assets/ JetBrainsMono-Regular.woff2, bundled (OFL, see
   window must not add a shape of its own: a desktop that decorates frameless
   windows (Muffin under Cinnamon does) rounds and clips them at its own radius,
   which cuts the CSS corners and the frame. Keep both off.
+- **No window before a compositor.** Chromium picks a window's X visual at
+  creation, and it only gives a transparent window an ARGB visual while a
+  compositing manager owns `_NET_WM_CM_S<screen>`. PM2 resurrects Slate at login,
+  before Muffin exists, so the window came up opaque (depth 24) and the CSS
+  radius was painted over black. `src/main/compositor.ts` waits for that owner
+  before `createWindow`; never create a window earlier, and never drop the wait
+  to shave startup — a compositor that is already up answers immediately.
 - **The renderer is sandboxed** with `contextIsolation`; it reaches the main
   process only through the `window.slate` bridge, so keep the preload built as
   CommonJS.
