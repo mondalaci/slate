@@ -35,7 +35,8 @@ src/main/windowFrame.ts  frameless move and resize gestures: the renderer says
                          where a gesture started, this follows the cursor
 src/main/compositor.ts   waits for a compositing manager before the window exists,
                          so Chromium gives it a transparent visual (X11)
-src/main/settings.ts     settings.json (the toggle accelerator) with defaults
+src/main/settings.ts     settings.json (the toggle accelerator and the theme)
+                         with defaults
 src/main/note.ts         note.txt, written through a temp file and a rename
 src/preload/index.ts     the contextBridge surface, `window.slate`
 src/shared/api.ts        the one description of that surface, used by both sides
@@ -59,6 +60,18 @@ src/renderer/src/assets/ JetBrainsMono-Regular.woff2, bundled (OFL, see
   hides or the app quits) and on `beforeunload`.
 - **The window geometry is only written when settled** (400 ms debounce), and the
   maximized/minimized rectangle is never recorded as the normal one.
+- **The theme is the palette's, not the renderer's.** There are two complete
+  sets of the same CSS custom properties, dark in `:root` and light inside
+  `@media (prefers-color-scheme: light)`; nothing below that block names a
+  colour, so a rule never needs to know which theme is on. Which set answers is
+  Chromium's, and `nativeTheme.themeSource` (`applyTheme` in `src/main/index.ts`)
+  is what steers it: `dark`, `light`, or `system`, which keeps following the
+  desktop as it changes. Because the setting is applied before the window is
+  created, the first frame is already the right colour; because it is
+  Chromium-level, a switch repaints the open window without the renderer being
+  told anything (a media-query change is not dispatched as a `change` event, but
+  the styles do re-evaluate — verified, so do not "fix" this by adding a class).
+  The default is dark, which is what a `settings.json` without a theme gets.
 - **The surface is opaque, rounded and bordered, and Slate uses no blur.** The
   window itself is transparent (`transparent: true`, `backgroundColor`
   `#00000000`, the way vocab's overlay is), so the renderer owns the whole shape

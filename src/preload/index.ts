@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { ShortcutResult, ShortcutState, SlateApi, WindowState } from '@shared/api'
+import type { SettingsState, ShortcutResult, SlateApi, Theme, WindowState } from '@shared/api'
 
 function on(channel: string, handler: () => void): () => void {
   const listener = (): void => handler()
@@ -25,9 +25,10 @@ const api: SlateApi = {
     }
   },
   settings: {
-    get: (): Promise<ShortcutState> => ipcRenderer.invoke('settings:get'),
+    get: (): Promise<SettingsState> => ipcRenderer.invoke('settings:get'),
     setShortcut: (accelerator: string): Promise<ShortcutResult> =>
       ipcRenderer.invoke('settings:set-shortcut', accelerator),
+    setTheme: (theme: Theme): Promise<Theme> => ipcRenderer.invoke('settings:set-theme', theme),
     onOpen: (handler) => on('settings:open', handler)
   },
   window: {

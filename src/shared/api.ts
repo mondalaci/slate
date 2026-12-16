@@ -1,10 +1,21 @@
 /** What the renderer may ask of the main process, and what it is told back. */
 
-export interface ShortcutState {
+/**
+ * Which palette the window is drawn in. `system` follows the desktop and is
+ * resolved by Chromium, not by the renderer: the main process sets
+ * `nativeTheme.themeSource`, and `prefers-color-scheme` answers — so the first
+ * paint is already the right colour, and a change while the window is open
+ * reaches the stylesheet without an IPC round trip.
+ */
+export type Theme = 'light' | 'dark' | 'system'
+
+export interface SettingsState {
   /** The accelerator as stored (Electron notation, e.g. `CommandOrControl+Alt+Space`). */
   accelerator: string
   /** False when the accelerator could not be registered, e.g. another app owns it. */
   registered: boolean
+  /** The theme as stored. */
+  theme: Theme
 }
 
 export interface ShortcutResult {
@@ -29,9 +40,11 @@ export interface SlateApi {
     save: (content: string) => void
   }
   settings: {
-    get: () => Promise<ShortcutState>
+    get: () => Promise<SettingsState>
     /** Try to claim the accelerator; the old one stays registered if this fails. */
     setShortcut: (accelerator: string) => Promise<ShortcutResult>
+    /** Store the theme and apply it. Resolves with the theme now in effect. */
+    setTheme: (theme: Theme) => Promise<Theme>
     /** The tray's Settings item was chosen. */
     onOpen: (handler: () => void) => () => void
   }

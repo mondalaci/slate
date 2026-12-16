@@ -13,6 +13,8 @@ one textarea, one file.
   handle, the edges are the borders.
 - **One shortcut.** Configurable, global, and it toggles: hidden → shown,
   focused → hidden, behind something → raised.
+- **Dark, light, or whatever the desktop is.** The palette is a setting, and the
+  window is drawn entirely in it — title bar, note, settings card and all.
 - **Remembers where it was.** Position, size and the note itself survive a restart.
 - **Small.** No runtime dependencies; Electron and the platform.
 
@@ -21,6 +23,7 @@ one textarea, one file.
 | | |
 | --- | --- |
 | Toggle shortcut | `Ctrl+Alt+Space` (`Cmd+Alt+Space` on macOS) |
+| Theme | **Dark** (the default), **Light**, or **System** |
 | Settings | sliders icon at the top right, `Ctrl+,`, or the tray menu |
 | Hide the window | `Esc`, the shortcut, or the `×` in the title bar |
 | Move the window | drag the title bar |
@@ -34,6 +37,13 @@ another application already owns is refused with the old one left in place.
 `Ctrl+Alt+Space` rather than the tempting `Ctrl+Shift+Space`, because input
 method daemons (IBus and friends) commonly hold the latter — on such a machine
 the default would silently never register.
+
+The theme is chosen in Settings and takes effect immediately. **System** follows
+the desktop, including a desktop that changes its mind later: the choice is
+handed to Chromium (`nativeTheme.themeSource`), so the window's
+`prefers-color-scheme` answers, and it is decided before the window is drawn — a
+light Slate never flashes dark on the way up. Slate has always been a dark note,
+so an install that has never chosen a theme keeps getting dark.
 
 When the window is focused the shortcut hides it. When it is visible but another
 application has the focus, the shortcut raises it instead — so the key is never
@@ -49,7 +59,7 @@ an installed Slate.
 | File | Contents |
 | --- | --- |
 | `note.txt` | the note, written atomically after a pause in typing |
-| `settings.json` | `{ "toggleShortcut": "CommandOrControl+Alt+Space" }` |
+| `settings.json` | `{ "toggleShortcut": "CommandOrControl+Alt+Space", "theme": "dark" }` |
 | `window-state.json` | `{ "x", "y", "width", "height" }` |
 
 ## Run it in the background (PM2)

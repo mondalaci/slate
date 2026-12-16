@@ -6,12 +6,21 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  nativeTheme,
   Tray,
   type MenuItemConstructorOptions
 } from 'electron'
+import type { Theme } from '@shared/api'
 import { waitForCompositor } from './compositor'
 import { loadNote, saveNote } from './note'
-import { DEFAULT_SHORTCUT, readSettings, writeSettings, type Settings } from './settings'
+import {
+  DEFAULT_SHORTCUT,
+  defaultSettings,
+  isTheme,
+  readSettings,
+  writeSettings,
+  type Settings
+} from './settings'
 import { restoreBounds, trackWindowBounds } from './windowState'
 import {
   beginMove,
@@ -29,7 +38,7 @@ if (!app.isPackaged) app.setPath('userData', `${app.getPath('userData')}-dev`)
 let window: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
-let settings: Settings = { toggleShortcut: DEFAULT_SHORTCUT }
+let settings: Settings = defaultSettings()
 /** The accelerator actually held right now; null when none could be claimed. */
 let activeShortcut: string | null = null
 
@@ -59,6 +68,18 @@ function describe(accelerator: string): string {
 }
 
 /* ------------------------------------------------------------------ window */
+
+/**
+ * The palette is a Chromium-level choice, not a renderer class: `nativeTheme`
+ * is what the stylesheet's `prefers-color-scheme` answers to, so setting it
+ * here repaints the window without the renderer being told anything. Applied
+ * before the window is created, the very first frame is already the right
+ * colour — a light Slate never flashes dark on the way up. `system` hands the
+ * question back to the desktop and keeps following it as it changes.
+ */
+function applyTheme(theme: Theme): void {
+  nativeTheme.themeSource = theme
+}
 
 function createWindow(): BrowserWindow {
   const bounds = restoreBounds()
@@ -236,7 +257,7 @@ function applyStoredShortcut(): void {
   if (registerShortcut(settings.toggleShortcut).ok) return
 
   if (settings.toggleShortcut !== DEFAULT_SHORTCUT && registerShortcut(DEFAULT_SHORTCUT).ok) {
-    settings = { toggleShortcut: DEFAULT_SHORTCUT }
+    settings = { ...settings, toggleShortcut: DEFAULT_SHORTCUT }
     writeSettings(settings)
     console.warn(`Slate: the stored shortcut was unavailable; using ${describe(DEFAULT_SHORTCUT)}.`)
     return
@@ -293,18 +314,30 @@ function registerIpc(): void {
 
   ipcMain.handle('settings:get', () => ({
     accelerator: settings.toggleShortcut,
-    registered: activeShortcut !== null
+    registered: activeShortcut !== null,
+    theme: settings.theme
   }))
 
   ipcMain.handle('settings:set-shortcut', (_event, accelerator: unknown) => {
     if (typeof accelerator !== 'string') return { ok: false, error: 'Invalid shortcut.' }
     const outcome = registerShortcut(accelerator)
     if (outcome.ok) {
-      settings = { toggleShortcut: accelerator }
+      settings = { ...settings, toggleShortcut: accelerator }
       writeSettings(settings)
       refreshTray()
     }
     return outcome
+  })
+
+  // The theme is applied before it is written: `nativeTheme` is what the
+  // stylesheet's `prefers-color-scheme` answers to, so the window repaints
+  // immediately and the file only records what is already on screen.
+  ipcMain.handle('settings:set-theme', (_event, theme: unknown) => {
+    if (!isTheme(theme)) return settings.theme
+    settings = { ...settings, theme }
+    applyTheme(theme)
+    writeSettings(settings)
+    return settings.theme
   })
 
   ipcMain.on('window:hide', () => hideWindow())
@@ -331,6 +364,7 @@ function registerIpc(): void {
 
 async function bootstrap(): Promise<void> {
   settings = readSettings()
+  applyTheme(settings.theme)
   Menu.setApplicationMenu(null)
   registerIpc()
 

@@ -1,5 +1,7 @@
 /** Slate's renderer: one textarea, one settings card, and the note autosaved. */
 
+import type { Theme } from '@shared/api'
+
 const isMac = navigator.userAgent.includes('Mac')
 
 const DEFAULT_SHORTCUT = 'CommandOrControl+Alt+Space'
@@ -19,6 +21,8 @@ const note = element<HTMLTextAreaElement>('#note')
 const gear = element<HTMLButtonElement>('#settings-button')
 const hideButton = element<HTMLButtonElement>('#hide-button')
 const panel = element<HTMLElement>('#settings')
+const themeGroup = element<HTMLElement>('#theme')
+const themeButtons = Array.from(themeGroup.querySelectorAll<HTMLButtonElement>('button[data-theme]'))
 const shortcutButton = element<HTMLButtonElement>('#shortcut')
 const hint = element<HTMLParagraphElement>('#hint')
 const statusLine = element<HTMLParagraphElement>('#status')
@@ -26,6 +30,7 @@ const resetButton = element<HTMLButtonElement>('#reset')
 const doneButton = element<HTMLButtonElement>('#done')
 
 let currentShortcut = DEFAULT_SHORTCUT
+let currentTheme: Theme = 'dark'
 let capturing = false
 let saving: number | undefined
 let statusTimer: number | undefined
@@ -186,6 +191,23 @@ function format(accelerator: string): string {
 
 /* --------------------------------------------------------------- settings */
 
+/**
+ * The palette itself is the stylesheet's business: the main process hands the
+ * choice to Chromium, and the window's `prefers-color-scheme` follows, so a
+ * switch repaints the window without any further help. All the renderer has to
+ * keep right is which of the three buttons is marked as chosen.
+ */
+function renderTheme(): void {
+  for (const button of themeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset['theme'] === currentTheme))
+  }
+}
+
+async function applyTheme(theme: Theme): Promise<void> {
+  currentTheme = await window.slate.settings.setTheme(theme)
+  renderTheme()
+}
+
 function showStatus(message: string, error: boolean): void {
   if (statusTimer !== undefined) window.clearTimeout(statusTimer)
   statusLine.textContent = message
@@ -243,6 +265,7 @@ function openSettings(): void {
   note.blur()
   if (capturing) endCapture()
   renderShortcut()
+  renderTheme()
   shortcutButton.focus()
 }
 
@@ -281,6 +304,13 @@ window.slate.settings.onOpen(openSettings)
 gear.addEventListener('click', openSettings)
 hideButton.addEventListener('click', () => window.slate.window.hide())
 doneButton.addEventListener('click', closeSettings)
+
+themeGroup.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return
+  const button = event.target.closest<HTMLButtonElement>('button[data-theme]')
+  const theme = button?.dataset['theme']
+  if (theme === 'light' || theme === 'dark' || theme === 'system') void applyTheme(theme)
+})
 
 panel.addEventListener('mousedown', (event) => {
   if (event.target === panel) closeSettings()
@@ -339,7 +369,7 @@ document.addEventListener(
 /* ------------------------------------------------------------------ start */
 
 async function start(): Promise<void> {
-  const [content, shortcut, state] = await Promise.all([
+  const [content, stored, state] = await Promise.all([
     window.slate.note.load(),
     window.slate.settings.get(),
     window.slate.window.getState()
@@ -351,10 +381,12 @@ async function start(): Promise<void> {
 
   document.documentElement.classList.toggle('maximized', state.maximized)
 
-  currentShortcut = shortcut.accelerator
+  currentShortcut = stored.accelerator
+  currentTheme = stored.theme
   renderShortcut()
-  if (!shortcut.registered) {
-    showStatus(`${format(shortcut.accelerator)} is not active — another app may own it.`, true)
+  renderTheme()
+  if (!stored.registered) {
+    showStatus(`${format(stored.accelerator)} is not active — another app may own it.`, true)
   }
 }
 

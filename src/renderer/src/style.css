@@ -10,24 +10,83 @@
   font-display: swap;
 }
 
+/*
+ * The palette. Two complete sets of the same names, one per theme, and the
+ * stylesheet below knows only the names. Which set answers is Chromium's
+ * `prefers-color-scheme`, which the main process steers with
+ * `nativeTheme.themeSource` — so the theme is decided before the first paint
+ * and switching it needs nothing from the renderer.
+ *
+ * Dark is the one Slate has always worn and the one a fresh install opens in;
+ * `color-scheme` is what makes native parts (the scrollbar, the caret, the
+ * selection of the textarea) agree with it.
+ */
 :root {
-  color-scheme: dark;
-  /*
-   * The window is transparent and the renderer paints one opaque, rounded,
-   * gray-framed surface; the corners show the desktop, as they do in vocab.
-   */
+  color-scheme: light dark;
+  /* The window is transparent and the renderer paints one opaque, rounded,
+     gray-framed surface; the corners show the desktop, as they do in vocab. */
   --bg: #1a1d23;
   --panel: #22262e;
+  --titlebar-bg: #16191f;
+  --titlebar-line: rgb(35 39 47 / 70%);
   --text: #dde2ea;
   --muted: #858e9e;
   --faint: #4c5464;
+  --brand: #6c7584;
+  --icon: #78818f;
   --line: #2f3540;
   --edge: #4a515d;
   --accent: #7aa2f7;
   --danger: #e06c75;
+  --hover: rgb(255 255 255 / 8%);
+  --danger-hover-bg: rgb(224 108 117 / 18%);
+  --danger-hover-fg: #f0a1a7;
+  --selection: rgb(122 162 247 / 26%);
+  --scrim: rgb(12 14 18 / 72%);
+  --card-shadow: 0 20px 50px rgb(0 0 0 / 45%);
+  --keycap-bg: rgb(27 31 38 / 92%);
+  --keycap-hover-border: #3b4351;
+  --control-hover-border: #454e5e;
+  --segment-bg: #2f3540;
+  --segment-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --primary-bg: #2b3d5f;
+  --primary-border: #3d5a8f;
+  --primary-text: #e2e9f8;
   --radius: 12px;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f7f7f5;
+    --panel: #ffffff;
+    --titlebar-bg: #ececea;
+    --titlebar-line: rgb(0 0 0 / 9%);
+    --text: #24282f;
+    --muted: #626a76;
+    --faint: #a4abb5;
+    --brand: #8c949f;
+    --icon: #666e7a;
+    --line: #dcdfe4;
+    --edge: #c8ccd2;
+    --accent: #2f62c8;
+    --danger: #c0392b;
+    --hover: rgb(0 0 0 / 6%);
+    --danger-hover-bg: rgb(192 57 43 / 12%);
+    --danger-hover-fg: #a83226;
+    --selection: rgb(47 98 200 / 20%);
+    --scrim: rgb(32 36 42 / 32%);
+    --card-shadow: 0 20px 50px rgb(24 28 34 / 20%);
+    --keycap-bg: #f4f4f2;
+    --keycap-hover-border: #b9bec6;
+    --control-hover-border: #b3b9c1;
+    --segment-bg: #ffffff;
+    --segment-shadow: 0 1px 2px rgb(28 32 38 / 16%);
+    --primary-bg: #e7eefc;
+    --primary-border: #a9c0e8;
+    --primary-text: #1d3f86;
+  }
 }
 
 :root.maximized {
@@ -83,8 +142,8 @@ body {
   justify-content: space-between;
   height: 34px;
   padding: 0 5px 0 14px;
-  background: #16191f;
-  border-bottom: 1px solid rgb(35 39 47 / 70%);
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-line);
   user-select: none;
   cursor: default;
 }
@@ -95,7 +154,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6c7584;
+  color: var(--brand);
   pointer-events: none;
 }
 
@@ -113,7 +172,7 @@ body {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #78818f;
+  color: var(--icon);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -121,13 +180,13 @@ body {
 }
 
 .window-actions button:hover {
-  background: rgb(255 255 255 / 8%);
+  background: var(--hover);
   color: var(--text);
 }
 
 #hide-button:hover {
-  background: rgb(224 108 117 / 18%);
-  color: #f0a1a7;
+  background: var(--danger-hover-bg);
+  color: var(--danger-hover-fg);
 }
 
 /* The note itself: the whole window below the bar, no further chrome. */
@@ -155,7 +214,7 @@ body {
 }
 
 #note::selection {
-  background: rgb(122 162 247 / 26%);
+  background: var(--selection);
 }
 
 #settings[hidden] {
@@ -175,7 +234,7 @@ body {
   /* Fixed, so the surface's clipping does not reach it: it rounds itself, to
      the frame's inner radius, or it would paint over the corners. */
   border-radius: calc(var(--radius) - 1px);
-  background: rgb(12 14 18 / 72%);
+  background: var(--scrim);
 }
 
 .card {
@@ -185,7 +244,7 @@ body {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
-  box-shadow: 0 20px 50px rgb(0 0 0 / 45%);
+  box-shadow: var(--card-shadow);
   font-family: var(--sans);
 }
 
@@ -198,10 +257,58 @@ body {
   color: var(--muted);
 }
 
+/* A block of the card: a label, its control, and whatever note sits under it. */
+.field + .field {
+  margin-top: 20px;
+}
+
 .label {
   margin: 0 0 8px;
   font-size: 13px;
   color: var(--text);
+}
+
+/*
+ * Three exclusive choices in one trough. The chosen one is raised out of the
+ * trough rather than filled with the accent, so it reads as a position rather
+ * than as the button to press next.
+ */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--keycap-bg);
+}
+
+.segmented button {
+  flex: 1 1 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--segment-bg);
+  box-shadow: var(--segment-shadow);
+  color: var(--text);
+}
+
+.segmented button:focus-visible {
+  outline-offset: -1px;
 }
 
 .keycap {
@@ -210,7 +317,7 @@ body {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgb(27 31 38 / 92%);
+  background: var(--keycap-bg);
   color: var(--text);
   font-family: var(--mono);
   font-size: 13px;
@@ -219,7 +326,7 @@ body {
 }
 
 .keycap:hover {
-  border-color: #3b4351;
+  border-color: var(--keycap-hover-border);
 }
 
 .keycap.capturing {
@@ -269,12 +376,13 @@ body {
 }
 
 .actions .primary {
-  border-color: #3d5a8f;
-  background: #2b3d5f;
+  border-color: var(--primary-border);
+  background: var(--primary-bg);
+  color: var(--primary-text);
 }
 
 .actions button:hover {
-  border-color: #454e5e;
+  border-color: var(--control-hover-border);
 }
 
 .actions .primary:hover {
